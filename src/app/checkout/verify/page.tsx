@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+import ClearCart from "@/components/ClearCart";
+
+const CONFIRMED_STATUSES = ["paid", "shipped", "delivered"];
+
+export default async function Verify({ searchParams }: { searchParams: Promise<{ tx_ref?: string }> }) {
+  const { tx_ref } = await searchParams;
+  const sb = await createClient();
+  const { data: { user } } = await sb.auth.getUser();
+  const db = createAdminClient();
+  const { data: order } = tx_ref ? await db.from("orders").select("*").eq("tx_ref", tx_ref).maybeSingle() : { data: null };
+  if (!user || !order || order.user_id !== user.id) return <p>Order not found.</p>;
+
+  let paid = CONFIRMED_STATUSES.includes(order.status);
+  if (order.status === "pending") {
+    const chapaSecret = process.env.CHAPA_SECRET_KEY?.trim();
+    if (chapaSecret && order.payment_ref) {
+      const r = await fetch(
+        `https://api.chapa.global/v2/payments/${encodeURIComponent(order.payment_ref)}/verify`,
+        { headers: { Authorization: `Bearer ${chapaSecret}` }, cache: "no-store" }
+      );
+      const j = await r.json();
+      const paidAmount = Number(j.data?.amount);
+      const expectedEtb = Number(order.total);
+      const amountMatches =
+        Number.isFinite(paidAmount) &&
+        (paidAmount === Math.round(expectedEtb * 100) || Math.abs(paidAmount - expectedEtb) <= 0.01);
+      if (r.ok && j.data?.status?.toUpperCase() === "SUCCESS" && amountMatches) {
+        const { data: claimed } = await db.from("orders").update({ status: "paid" }).eq("id", order.id).eq("status", "pending").select("id");
+        if (claimed?.length) {
+          const { data: lines } = await db.from("order_items").select("product_id,quantity").eq("order_id", order.id);
+          for (const l of lines ?? []) {
+            const { data: p } = await db.from("products").select("stock").eq("id", l.product_id).single();
+            if (p) await db.from("products").update({ stock: Math.max(0, p.stock - l.quantity) }).eq("id", l.product_id);
+          }
+        }
+        paid = true;
+      }
+    }
+  }
+  return paid ? (
+    <div className="py-16 text-center"><ClearCart /><h1 className="text-3xl font-extrabold text-brand">Payment received</h1><p className="my-4">Thank you! We will deliver to {order.sub_city}.</p><Link href="/products" className="btn">Keep shopping</Link></div>
+  ) : (
+    <div className="py-16 text-center"><h1 className="text-3xl font-extrabold">Payment not confirmed</h1><p className="my-4">If you were charged, refresh this page in a minute.</p><Link href="/cart" className="btn">Back to cart</Link></div>
+  );
+}
