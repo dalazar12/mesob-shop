@@ -4,7 +4,7 @@ import { etb } from "@/lib/format";
 
 export default function ProductCard({ p }: { p: Product }) {
   return (
-    <Link href={`/products/${p.id}`} className="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:shadow-lg">
+    <Link href={`/products/${p.id}`} className="group overflow-hidden rounded-2xl border border-stone-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl">
       <div className="aspect-square overflow-hidden bg-stone-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {p.image_url && <img src={p.image_url} alt={p.name} className="h-full w-full object-cover transition group-hover:scale-105" />}

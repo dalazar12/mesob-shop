@@ -2,6 +2,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { CartProvider } from "@/lib/cart";
 import Header from "@/components/Header";
+import ChatBot from "@/components/ChatBot";
 
 export const metadata: Metadata = {
   title: "Mesob Shop | Addis Ababa Marketplace",
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <p>© 2026 Mesob Shop · Addis Ababa, Ethiopia</p>
             </div>
           </footer>
+          <ChatBot />
         </CartProvider>
       </body>
     </html>

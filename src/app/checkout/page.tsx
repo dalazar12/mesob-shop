@@ -25,25 +25,30 @@ export default function Checkout() {
     }
 
     setBusy(true);
-    const res = await fetch("/api/checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: items.map((i) => ({ id: i.id, qty: i.qty })),
-        full_name: f.get("full_name"),
-        phone,
-        sub_city: chosenSubCity,
-        address: f.get("address"),
-        payment_method: paymentMethod,
-      }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      setErr(json.error || "Payment could not be started.");
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: items.map((i) => ({ id: i.id, qty: i.qty })),
+          full_name: f.get("full_name"),
+          phone,
+          sub_city: chosenSubCity,
+          address: f.get("address"),
+          payment_method: paymentMethod,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErr(json.error || "Payment could not be started.");
+        setBusy(false);
+        return;
+      }
+      window.location.href = json.checkout_url;
+    } catch {
+      setErr("Could not reach the payment service. Please try again.");
       setBusy(false);
-      return;
     }
-    window.location.href = json.checkout_url;
   }
 
   if (!items.length) return <p>Your cart is empty.</p>;

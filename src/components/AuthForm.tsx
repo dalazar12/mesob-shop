@@ -21,6 +21,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   const [role, setRole] = useState<AccountRole>("buyer");
   const [err, setErr] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const authSuffix = next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
@@ -43,6 +44,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             email,
             password,
             options: {
+              emailRedirectTo: `${window.location.origin}/login`,
               data: {
                 full_name: fullName,
                 role,
@@ -56,23 +58,14 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       return;
     }
 
+    if (mode === "signup" && !data.session) {
+      setNotice("Check your email and click the confirmation link, then log in.");
+      setBusy(false);
+      return;
+    }
+
     const userId = data.user?.id;
     if (userId) {
-      // Sign up ከሆነ የተመረጠውን role (buyer ወይም seller) በ profiles ውስጥ እናስቀምጣለን
-      if (mode === "signup") {
-        const { data: existing } = await sb
-          .from("profiles")
-          .select("role")
-          .eq("id", userId)
-          .maybeSingle();
-
-        if (existing?.role !== "admin") {
-          await sb
-            .from("profiles")
-            .upsert({ id: userId, full_name: fullName, role }, { onConflict: "id" });
-        }
-      }
-
       // የገባው ተጠቃሚ role ምን እንደሆነ ፈትሾ ወደ ተገቢው ገጽ እንልካለን
       const { data: profile } = await sb
         .from("profiles")
@@ -170,6 +163,8 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {err}
         </p>
       )}
+
+      {notice && <p role="status" className="text-sm text-emerald-800">{notice}</p>}
 
       <button disabled={busy} className="btn w-full">
         {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}

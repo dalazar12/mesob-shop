@@ -48,6 +48,9 @@ export default async function Header() {
           <Link href="/products" className="transition-colors hover:text-brand">
             Shop
           </Link>
+          <Link href="/seller" className="transition-colors hover:text-brand">
+            Sell
+          </Link>
           {isAdmin && (
             <Link
               href="/admin"

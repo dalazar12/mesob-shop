@@ -1,13 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 async function getSellerContext() {
   const sb = await createClient();
   const { data: { user }, error: authError } = await sb.auth.getUser();
-  if (authError) throw new Error(`Could not verify session: ${authError.message}`);
-  if (!user) throw new Error("Please log in to manage products.");
+  if (authError || !user) redirect("/login?next=/seller");
 
   const { data: profile, error: profileError } = await sb
     .from("profiles")
@@ -44,6 +44,15 @@ function productFields(formData: FormData) {
 
 function revalidateSellerPages() {
   for (const path of ["/seller", "/products", "/", "/admin"]) revalidatePath(path);
+}
+
+export async function becomeSeller() {
+  const sb = await createClient();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) redirect("/login?next=/seller");
+  const { error } = await sb.rpc("become_seller");
+  if (error) throw new Error(`Could not start selling: ${error.message}`);
+  revalidatePath("/seller");
 }
 
 export async function addSellerProduct(formData: FormData) {

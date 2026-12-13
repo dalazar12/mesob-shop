@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { etb } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
-import { addSellerProduct, deleteSellerProduct, updateSellerProduct } from "./actions";
+import { addSellerProduct, becomeSeller, deleteSellerProduct, updateSellerProduct } from "./actions";
 
 const CONFIRMED_STATUSES = ["paid", "shipped", "delivered"];
 
@@ -27,8 +27,7 @@ type OrderItem = {
 export default async function SellerPage() {
   const sb = await createClient();
   const { data: { user }, error: authError } = await sb.auth.getUser();
-  if (authError) throw new Error(`Could not verify session: ${authError.message}`);
-  if (!user) redirect("/login?next=/seller");
+  if (authError || !user) redirect("/login?next=/seller");
 
   const { data: profile, error: profileError } = await sb
     .from("profiles")
@@ -36,7 +35,15 @@ export default async function SellerPage() {
     .eq("id", user.id)
     .single();
   if (profileError) throw new Error(`Could not verify account role: ${profileError.message}`);
-  if (profile.role !== "seller" && profile.role !== "admin") redirect("/");
+  if (profile.role !== "seller" && profile.role !== "admin") {
+    return (
+      <div className="mx-auto max-w-md py-16 text-center">
+        <h1 className="text-3xl font-extrabold">Sell on Mesob</h1>
+        <p className="my-4 text-stone-600">Use this same account to shop and to sell your own products.</p>
+        <form action={becomeSeller}><button className="btn">Start selling</button></form>
+      </div>
+    );
+  }
 
   const productQuery = sb.from("products").select("*").order("created_at", { ascending: false });
   if (profile.role !== "admin") productQuery.eq("seller_id", user.id);
