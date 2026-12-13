@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { etb, when } from "@/lib/format";
 import ClearCart from "@/components/ClearCart";
 
 const CONFIRMED_STATUSES = ["paid", "shipped", "delivered"];
@@ -40,7 +41,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
     }
   }
   return paid ? (
-    <div className="py-16 text-center"><ClearCart /><h1 className="text-3xl font-extrabold text-brand">Payment received</h1><p className="my-4">Thank you! We will deliver to {order.sub_city}.</p><Link href="/products" className="btn">Keep shopping</Link></div>
+    <div className="py-16 text-center"><ClearCart /><h1 className="text-3xl font-extrabold text-brand">Payment received</h1><p className="my-4">Thank you! We will deliver to {order.sub_city}.</p><p className="mb-4 text-stone-500">{etb(Number(order.total))}, ordered {when(order.created_at)}</p><Link href="/products" className="btn">Keep shopping</Link></div>
   ) : (
     <div className="py-16 text-center"><h1 className="text-3xl font-extrabold">Payment not confirmed</h1><p className="my-4">If you were charged, refresh this page in a minute.</p><Link href="/cart" className="btn">Back to cart</Link></div>
   );

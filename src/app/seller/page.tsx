@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { etb } from "@/lib/format";
+import { etb, when } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 import { addSellerProduct, becomeSeller, deleteSellerProduct, updateSellerProduct } from "./actions";
 
@@ -137,6 +137,7 @@ export default async function SellerPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-bold">{order.full_name}</h3>
+                    <p className="text-sm text-stone-500">{when(order.created_at)}</p>
                     <p className="text-sm text-stone-600">{order.phone} · {order.sub_city} · {order.address}</p>
                   </div>
                   <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold capitalize text-brand">{order.status}</span>

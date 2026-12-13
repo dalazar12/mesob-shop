@@ -12,3 +12,6 @@ export function normalizePhone(input: string): string | null {
   const m = s.match(/^(?:\+251|251|0)?([79]\d{8})$/);
   return m ? `+251${m[1]}` : null;
 }
+
+export const when = (date: string) =>
+  new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Addis_Ababa" }).format(new Date(date));
