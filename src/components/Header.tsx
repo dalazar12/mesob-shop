@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Search, User, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import CartLink from "./CartLink";
+import ThemeToggle from "./ThemeToggle";
 
 export default async function Header() {
   const sb = await createClient();
@@ -82,6 +83,7 @@ export default async function Header() {
               <span>Log in</span>
             </Link>
           )}
+          <ThemeToggle />
           <CartLink />
         </nav>
       </div>
