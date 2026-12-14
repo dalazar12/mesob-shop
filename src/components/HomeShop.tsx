@@ -27,9 +27,9 @@ export default function HomeShop({ products, categories }: { products: Product[]
         ))}
       </div>
       {shown.length === 0 && <p className="text-stone-500">No products match. Try another word or category.</p>}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {shown.map((p) => (
-          <div key={p.id} className="flex flex-col gap-2">
+      <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {shown.map((p, i) => (
+          <div key={p.id} style={{ "--i": Math.min(i, 10) } as React.CSSProperties} className="flex flex-col gap-2">
             <ProductCard p={p} />
             <button onClick={() => quickAdd(p)} disabled={p.stock === 0} className="btn mt-auto">
               {added === p.id ? "Added ✓" : "Add to cart"}
