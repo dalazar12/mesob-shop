@@ -26,6 +26,21 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   const authSuffix = next !== "/" ? `?next=${encodeURIComponent(next)}` : "";
 
+  async function emailLink(kind: "reset" | "confirm", button: HTMLButtonElement) {
+    const email = String(new FormData(button.form!).get("email") || "").trim();
+    setErr("");
+    setNotice("");
+    if (!email) return setErr("Type your email first.");
+    setBusy(true);
+    const sb = createClient();
+    const { error } = kind === "reset"
+      ? await sb.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+      : await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${window.location.origin}/login` } });
+    if (error) setErr(error.message);
+    else setNotice("Email requested. It can take a few minutes; check spam too.");
+    setBusy(false);
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -169,6 +184,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <button disabled={busy} className="btn w-full">
         {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
       </button>
+
+      {mode === "login" && (
+        <div className="flex justify-between text-sm">
+          <button type="button" disabled={busy} onClick={(e) => emailLink("reset", e.currentTarget)} className="underline">Forgot password?</button>
+          <button type="button" disabled={busy} onClick={(e) => emailLink("confirm", e.currentTarget)} className="underline">Resend confirmation</button>
+        </div>
+      )}
 
       <p className="text-sm text-stone-600">
         {mode === "login" ? (
