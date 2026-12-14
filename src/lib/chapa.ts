@@ -1,3 +1,4 @@
+import { createClient } from "@supabase/supabase-js";
 import { etb, when } from "@/lib/format";
 
 /** Chapa may report the amount in birr or cents, with or without its fee added. */
@@ -13,6 +14,9 @@ export async function sendReceipt(to: string | undefined, order: { tx_ref: strin
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key || !to) return;
   try {
+    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    const { data } = await db.from("orders").select("delivery_codes(code)").eq("tx_ref", order.tx_ref).maybeSingle();
+    const code = [data?.delivery_codes].flat()[0]?.code;
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -20,7 +24,7 @@ export async function sendReceipt(to: string | undefined, order: { tx_ref: strin
         from: process.env.EMAIL_FROM || "Mesob Shop <onboarding@resend.dev>",
         to,
         subject: "Payment received - Mesob Shop",
-        text: `Thank you! We received your payment.\nAmount: ${etb(Number(order.total))}\nOrder: ${order.tx_ref}\nOrdered: ${when(order.created_at)}\nConfirmed: ${when(new Date().toISOString())} (Addis Ababa)`,
+        text: `Thank you! We received your payment.\nAmount: ${etb(Number(order.total))}\nOrder: ${order.tx_ref}\nOrdered: ${when(order.created_at)}\nConfirmed: ${when(new Date().toISOString())} (Addis Ababa)${code ? `\nDelivery code: ${code}\nGive it to the delivery person only when your product arrives.` : ""}`,
       }),
     });
     if (!res.ok) console.error("Receipt email failed", res.status, await res.text());

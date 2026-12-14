@@ -22,6 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="border-t border-stone-200/80 bg-white py-8 text-center text-sm text-stone-500">
             <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
               <p className="font-medium text-stone-700">Mesob Shop</p>
+              <a href="/contact" className="underline">Contact / Report a problem</a>
               <p>© 2026 Mesob Shop · Addis Ababa, Ethiopia</p>
             </div>
           </footer>
