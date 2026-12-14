@@ -63,3 +63,11 @@ button[aria-label="Open chat"] { animation: ring 2.4s ease-out infinite; }
 .dark .text-stone-500, .dark .text-stone-600, .dark .text-stone-700 { color: #a8b0ac; }
 .dark .text-stone-800, .dark .text-stone-900 { color: #e7e5e4; }
 .dark .text-brand, .dark .text-brand-dark, .dark .text-emerald-800 { color: #5fd3a2; }
+
+.studio > * { animation: pop .6s both; }
+.studio > :nth-child(2) { animation-delay: .1s; }
+.studio > :nth-child(3) { animation-delay: .2s; }
+.studio .grid > div { transition: box-shadow .3s, scale .3s; }
+.studio section:first-of-type .grid > div:hover { scale: 1.04; box-shadow: 0 12px 30px rgb(0 0 0 / .12); }
+.grow-bar { animation: grow 1s ease-out both; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } }

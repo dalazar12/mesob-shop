@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import SellerTools from "@/components/SellerTools";
 import { etb, when } from "@/lib/format";
 import type { Category, Product } from "@/lib/types";
 import { addSellerProduct, becomeSeller, deleteSellerProduct, updateSellerProduct } from "./actions";
@@ -85,6 +86,13 @@ export default async function SellerPage() {
     else orders.set(item.orders.id, { order: item.orders, items: [item] });
   }
 
+  const lowStock = sellerProducts.filter((p) => Number(p.stock) <= 3);
+  const sold = new Map<string, number>();
+  for (const i of orderItems) {
+    if (i.orders && CONFIRMED_STATUSES.includes(i.orders.status)) sold.set(i.name, (sold.get(i.name) ?? 0) + Number(i.quantity));
+  }
+  const best = [...sold].sort((a, b) => b[1] - a[1]).slice(0, 5);
+
   const categoriesForForm = (categories as Category[] | null) ?? [];
   const ProductFields = ({ product }: { product?: Product }) => (
     <>
@@ -104,17 +112,23 @@ export default async function SellerPage() {
   );
 
   return (
-    <div className="space-y-10">
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand">Seller dashboard</p>
+    <div className="studio space-y-10">
+      <div className="hero rounded-3xl bg-gradient-to-br from-brand-dark via-brand to-emerald-700 p-6 text-white">
+        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-100">Seller dashboard</p>
         <h1 className="mt-1 text-3xl font-extrabold">Manage your store</h1>
+        <div className="mt-4 flex flex-wrap gap-2 text-sm">
+          {[["add", "➕ Add product"], ["orders", "📦 Orders"], ["products", "🛍 My products"], ["tools", "🧮 Calculator"]].map(([id, label]) => (
+            <a key={id} href={`#${id}`} className="rounded-full bg-white/15 px-4 py-2 font-semibold transition hover:scale-105 hover:bg-white/25">{label}</a>
+          ))}
+        </div>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Listed products", String(sellerProducts.length)],
           ["Stock value", etb(stockValue)],
           ["Confirmed sales", etb(confirmedSales)],
+          ["Orders", String(orders.size)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-stone-200 bg-white p-5">
             <p className="text-sm text-stone-500">{label}</p>
@@ -123,7 +137,28 @@ export default async function SellerPage() {
         ))}
       </section>
 
-      <section>
+      {lowStock.length > 0 && (
+        <p className="rounded-2xl border border-amber-400 p-4 text-sm"><b>⚠ Low stock:</b> {lowStock.map((p) => `${p.name} (${p.stock})`).join(", ")}</p>
+      )}
+
+      {best.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-xl font-bold">Best sellers</h2>
+          {best.map(([name, qty]) => (
+            <div key={name} className="text-sm">
+              <p className="flex justify-between"><span>{name}</span><b>{qty} sold</b></p>
+              <div className="grow-bar h-3 rounded-full bg-brand" style={{ width: `${(qty / best[0][1]) * 100}%` }} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      <section id="tools" className="scroll-mt-24">
+        <h2 className="mb-3 text-xl font-bold">Calculator</h2>
+        <SellerTools />
+      </section>
+
+      <section id="add" className="scroll-mt-24">
         <h2 className="mb-3 text-xl font-bold">Add a product</h2>
         <form action={addSellerProduct} className="grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:grid-cols-2">
           <ProductFields />
@@ -131,7 +166,7 @@ export default async function SellerPage() {
         </form>
       </section>
 
-      <section>
+      <section id="orders" className="scroll-mt-24">
         <h2 className="mb-3 text-xl font-bold">Orders</h2>
         {orders.size === 0 ? <p className="text-stone-500">No orders contain your products yet.</p> : (
           <div className="space-y-3">
@@ -159,13 +194,19 @@ export default async function SellerPage() {
         )}
       </section>
 
-      <section>
+      <section id="products" className="scroll-mt-24">
         <h2 className="mb-3 text-xl font-bold">Your products</h2>
         {sellerProducts.length === 0 ? <p className="text-stone-500">You haven’t listed any products yet.</p> : (
           <div className="space-y-3">
             {sellerProducts.map((product) => (
               <div key={product.id} className="rounded-2xl border border-stone-200 bg-white p-4">
-                <form action={updateSellerProduct} className="grid gap-3 sm:grid-cols-2">
+                <details>
+                <summary className="flex cursor-pointer items-center gap-3">
+                  {product.image_url && <img src={product.image_url} alt="" className="h-14 w-14 rounded-xl object-cover" />}
+                  <span className="mr-auto font-bold">{product.name}<span className="block text-sm font-normal text-stone-500">{etb(Number(product.price))}, {product.stock} in stock</span></span>
+                  <span className="btn-alt !text-sm">Edit</span>
+                </summary>
+                <form action={updateSellerProduct} className="mt-4 grid gap-3 sm:grid-cols-2">
                   <input type="hidden" name="id" value={product.id} />
                   <ProductFields product={product} />
                   <button className="btn sm:col-span-2">Save changes</button>
@@ -174,6 +215,7 @@ export default async function SellerPage() {
                   <input type="hidden" name="id" value={product.id} />
                   <button className="text-sm font-semibold text-red-600 underline">Delete product</button>
                 </form>
+                </details>
               </div>
             ))}
           </div>
