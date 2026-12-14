@@ -92,10 +92,10 @@ export default async function SellerPage() {
       <input name="price" required type="number" min="0" step="0.01" defaultValue={product?.price} placeholder="Price (ETB)" className="input" />
       <input name="stock" required type="number" min="0" step="1" defaultValue={product?.stock} placeholder="Stock quantity" className="input" />
       <input name="image_url" type="url" defaultValue={product?.image_url ?? ""} placeholder="Image URL" className="input" />
-      <select name="category_id" defaultValue={product?.category_id ?? ""} className="input">
-        <option value="">No category</option>
-        {categoriesForForm.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-      </select>
+      <input name="category" list="categories" maxLength={40} defaultValue={categoriesForForm.find((c) => c.id === product?.category_id)?.name ?? ""} placeholder="Category: pick one or type a new one" className="input" />
+      <datalist id="categories">
+        {categoriesForForm.map((category) => <option key={category.id} value={category.name} />)}
+      </datalist>
       <textarea name="description" defaultValue={product?.description ?? ""} placeholder="Description" className="input min-h-24 sm:col-span-2" />
     </>
   );

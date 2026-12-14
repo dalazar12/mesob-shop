@@ -27,12 +27,13 @@ async function extractPaymentReference(req: Request): Promise<string | null> {
     typeof nested === "object" && nested !== null && !Array.isArray(nested)
       ? (() => {
           const nestedData = nested as Record<string, unknown>;
-          return nestedData.payment_reference ?? nestedData.payment_ref ?? nestedData.reference ??
-            nestedData.tx_ref ?? nestedData.merchant_reference;
+          return nestedData.merchant_reference ?? nestedData.tx_ref ?? nestedData.payment_reference ??
+            nestedData.payment_ref ?? nestedData.chapa_reference ?? nestedData.reference;
         })()
       : undefined;
-  const reference = payload.payment_reference ?? payload.payment_ref ?? payload.reference ??
-    payload.tx_ref ?? payload.merchant_reference ?? nestedReference;
+  // Our own order reference comes first; Chapa's references are fallbacks.
+  const reference = payload.merchant_reference ?? payload.tx_ref ?? nestedReference ??
+    payload.payment_reference ?? payload.payment_ref ?? payload.chapa_reference ?? payload.reference;
   return typeof reference === "string" && reference.trim() ? reference.trim() : null;
 }
 

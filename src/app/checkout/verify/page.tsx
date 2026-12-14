@@ -14,6 +14,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   if (!user || !order || order.user_id !== user.id) return <p>Order not found.</p>;
 
   let paid = CONFIRMED_STATUSES.includes(order.status);
+  let reason = "";
   if (order.status === "pending") {
     const chapaSecret = process.env.CHAPA_SECRET_KEY?.trim();
     if (chapaSecret && order.payment_ref) {
@@ -21,7 +22,9 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         `https://api.chapa.global/v2/payments/${encodeURIComponent(order.payment_ref)}/verify`,
         { headers: { Authorization: `Bearer ${chapaSecret}` }, cache: "no-store" }
       );
-      const j = await r.json();
+      const j = await r.json().catch(() => ({}));
+      reason = `Chapa says: ${j.data?.status ?? j.message ?? r.status}`;
+      if (!r.ok || j.data?.status?.toUpperCase() !== "SUCCESS") console.error("Chapa verify", order.tx_ref, r.status, JSON.stringify(j));
       const paidAmount = Number(j.data?.amount);
       const expectedEtb = Number(order.total);
       const amountMatches =
@@ -43,6 +46,6 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
   return paid ? (
     <div className="py-16 text-center"><ClearCart /><h1 className="text-3xl font-extrabold text-brand">Payment received</h1><p className="my-4">Thank you! We will deliver to {order.sub_city}.</p><p className="mb-4 text-stone-500">{etb(Number(order.total))}, ordered {when(order.created_at)}</p><Link href="/products" className="btn">Keep shopping</Link></div>
   ) : (
-    <div className="py-16 text-center"><h1 className="text-3xl font-extrabold">Payment not confirmed</h1><p className="my-4">If you were charged, refresh this page in a minute.</p><Link href="/cart" className="btn">Back to cart</Link></div>
+    <div className="py-16 text-center"><h1 className="text-3xl font-extrabold">Payment not confirmed</h1><p className="my-4">If you were charged, refresh this page in a minute.</p><p className="mb-4 text-sm text-stone-500">{reason}</p><Link href="/cart" className="btn">Back to cart</Link></div>
   );
 }

@@ -38,8 +38,15 @@ function productFields(formData: FormData) {
     price,
     stock,
     image_url: String(formData.get("image_url") ?? "").trim() || null,
-    category_id: String(formData.get("category_id") ?? "").trim() || null,
   };
+}
+
+async function categoryId(sb: Awaited<ReturnType<typeof createClient>>, formData: FormData): Promise<string | null> {
+  const name = String(formData.get("category") ?? "").trim();
+  if (!name) return null;
+  const { data, error } = await sb.rpc("get_or_create_category", { category_name: name });
+  if (error) throw new Error(`Could not save category: ${error.message}`);
+  return data;
 }
 
 function revalidateSellerPages() {
@@ -59,6 +66,7 @@ export async function addSellerProduct(formData: FormData) {
   const { sb, user } = await getSellerContext();
   const { error } = await sb.from("products").insert({
     ...productFields(formData),
+    category_id: await categoryId(sb, formData),
     seller_id: user.id,
   });
   if (error) throw new Error(`Could not add product: ${error.message}`);
@@ -70,7 +78,7 @@ export async function updateSellerProduct(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) throw new Error("Product ID is required.");
 
-  let query = sb.from("products").update(productFields(formData)).eq("id", id);
+  let query = sb.from("products").update({ ...productFields(formData), category_id: await categoryId(sb, formData) }).eq("id", id);
   if (!isAdmin) query = query.eq("seller_id", user.id);
   const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not update product: ${error.message}`);

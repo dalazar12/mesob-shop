@@ -116,7 +116,7 @@ export async function POST(req: Request) {
         first_name: first,
         last_name: rest.join(" ") || first,
         email: user.email,
-        phone_number: phone.replace("+251", "0"),
+        phone_number: phone.replace("+", ""),
       },
       ...urls,
       meta: { order_id: order.id },
