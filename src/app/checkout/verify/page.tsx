@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { etb, when } from "@/lib/format";
+import { amountMatches, sendReceipt } from "@/lib/chapa";
 import ClearCart from "@/components/ClearCart";
 
 const CONFIRMED_STATUSES = ["paid", "shipped", "delivered"];
@@ -25,14 +26,15 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
       const j = await r.json().catch(() => ({}));
       reason = `Chapa says: ${j.data?.status ?? j.message ?? r.status}`;
       if (!r.ok || j.data?.status?.toUpperCase() !== "SUCCESS") console.error("Chapa verify", order.tx_ref, r.status, JSON.stringify(j));
-      const paidAmount = Number(j.data?.amount);
-      const expectedEtb = Number(order.total);
-      const amountMatches =
-        Number.isFinite(paidAmount) &&
-        (paidAmount === Math.round(expectedEtb * 100) || Math.abs(paidAmount - expectedEtb) <= 0.01);
-      if (r.ok && j.data?.status?.toUpperCase() === "SUCCESS" && amountMatches) {
+      const matches = amountMatches(j.data, Number(order.total));
+      if (j.data?.status?.toUpperCase() === "SUCCESS" && !matches) {
+        reason = `Amount check failed: Chapa amount ${j.data.amount}, fee ${j.data.service_fee ?? 0}`;
+        console.error("Chapa amount mismatch", order.tx_ref, order.total, JSON.stringify(j));
+      }
+      if (r.ok && j.data?.status?.toUpperCase() === "SUCCESS" && matches) {
         const { data: claimed } = await db.from("orders").update({ status: "paid" }).eq("id", order.id).eq("status", "pending").select("id");
         if (claimed?.length) {
+          await sendReceipt(user.email, order);
           const { data: lines } = await db.from("order_items").select("product_id,quantity").eq("order_id", order.id);
           for (const l of lines ?? []) {
             const { data: p } = await db.from("products").select("stock").eq("id", l.product_id).single();

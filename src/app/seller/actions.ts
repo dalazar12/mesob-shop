@@ -49,6 +49,15 @@ async function categoryId(sb: Awaited<ReturnType<typeof createClient>>, formData
   return data;
 }
 
+async function photo(sb: Awaited<ReturnType<typeof createClient>>, userId: string, formData: FormData) {
+  const file = formData.get("photo");
+  if (!(file instanceof File) || !file.size) return {};
+  const path = `${userId}/${crypto.randomUUID()}`;
+  const { error } = await sb.storage.from("product-images").upload(path, file, { contentType: file.type });
+  if (error) throw new Error(`Could not upload photo: ${error.message}`);
+  return { image_url: sb.storage.from("product-images").getPublicUrl(path).data.publicUrl };
+}
+
 function revalidateSellerPages() {
   for (const path of ["/seller", "/products", "/", "/admin"]) revalidatePath(path);
 }
@@ -67,6 +76,7 @@ export async function addSellerProduct(formData: FormData) {
   const { error } = await sb.from("products").insert({
     ...productFields(formData),
     category_id: await categoryId(sb, formData),
+    ...(await photo(sb, user.id, formData)),
     seller_id: user.id,
   });
   if (error) throw new Error(`Could not add product: ${error.message}`);
@@ -78,7 +88,7 @@ export async function updateSellerProduct(formData: FormData) {
   const id = String(formData.get("id") ?? "").trim();
   if (!id) throw new Error("Product ID is required.");
 
-  let query = sb.from("products").update({ ...productFields(formData), category_id: await categoryId(sb, formData) }).eq("id", id);
+  let query = sb.from("products").update({ ...productFields(formData), category_id: await categoryId(sb, formData), ...(await photo(sb, user.id, formData)) }).eq("id", id);
   if (!isAdmin) query = query.eq("seller_id", user.id);
   const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not update product: ${error.message}`);

@@ -1,11 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
+import { amountMatches, sendReceipt } from "@/lib/chapa";
 
 type ChapaVerification = {
   message?: unknown;
   data?: {
     status?: string;
     amount?: number | string;
+    service_fee?: number | string;
   };
 };
 
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
 
   let { data: order, error: orderError } = await db
     .from("orders")
-    .select("id,tx_ref,payment_ref,total,status")
+    .select("id,tx_ref,payment_ref,total,status,user_id,created_at")
     .eq("payment_ref", callbackReference)
     .maybeSingle();
   if (orderError) {
@@ -61,7 +63,7 @@ export async function POST(req: Request) {
   if (!order) {
     const result = await db
       .from("orders")
-      .select("id,tx_ref,payment_ref,total,status")
+      .select("id,tx_ref,payment_ref,total,status,user_id,created_at")
       .eq("tx_ref", callbackReference)
       .maybeSingle();
     order = result.data;
@@ -93,12 +95,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true, verified: false });
   }
 
-  const paidAmount = Number(verification.data.amount);
-  const expectedEtb = Number(order.total);
-  const amountMatches =
-    Number.isFinite(paidAmount) &&
-    (paidAmount === Math.round(expectedEtb * 100) || Math.abs(paidAmount - expectedEtb) <= 0.01);
-  if (!amountMatches) {
+  if (!amountMatches(verification.data, Number(order.total))) {
     return NextResponse.json({ error: "Verified payment amount does not match the order total." }, { status: 400 });
   }
 
@@ -133,6 +130,9 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: "Order could not be claimed for payment." }, { status: 409 });
   }
+
+  const { data: buyer } = await db.auth.admin.getUserById(order.user_id);
+  await sendReceipt(buyer.user?.email, order);
 
   const { data: orderItems, error: itemsError } = await db
     .from("order_items")
