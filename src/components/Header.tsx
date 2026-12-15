@@ -53,6 +53,11 @@ export default async function Header() {
             Sell
           </Link>
           {user && (
+            <Link href="/messages" className="transition-colors hover:text-brand">
+              Messages
+            </Link>
+          )}
+          {user && (
             <Link href="/orders" className="transition-colors hover:text-brand">
               Orders
             </Link>
