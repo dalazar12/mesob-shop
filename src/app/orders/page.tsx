@@ -21,6 +21,7 @@ export default async function Orders() {
             <p className="text-sm text-stone-500">{when(o.created_at)}</p>
           </div>
           <span className="text-sm font-semibold capitalize text-brand">{o.status}</span>
+          <Link href={`/orders/${o.tx_ref}`} className="btn-alt">Receipt</Link>
           {o.status === "paid" && [o.delivery_codes].flat().map((d) => d && (
             <p key={d.code} className="order-last w-full text-sm">
               {d.delivered_at ? `Delivered ${when(d.delivered_at)}` : <>Delivery code <b className="text-lg tracking-widest">{d.code}</b>, order number <b className="break-all">{o.tx_ref}</b>. Show them only when your product arrives.</>}

@@ -52,6 +52,8 @@ button[aria-label="Open chat"] { animation: ring 2.4s ease-out infinite; }
 @keyframes slide { to { translate: -50% 0; } }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(16 120 80 / .6); } 100% { box-shadow: 0 0 0 18px rgb(16 120 80 / 0); } }
 
+@media print { header, footer, .no-print, button[aria-label*="chat" i] { display: none !important; } }
+
 /* Dark mode */
 .dark { color-scheme: dark; }
 .dark body { background: #0f1412; color: #e7e5e4; }
